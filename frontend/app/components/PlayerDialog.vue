@@ -2,8 +2,11 @@
 import type { Match, Player, Tournament } from '~/types'
 
 const props = defineProps<{ tournament: Tournament; players: Map<number, Player> }>()
+const emit = defineEmits<{ update: [Tournament] }>()
 const { state, close } = usePlayerDialog()
 const { isAdmin } = useAdmin()
+const { api } = useApi()
+const toast = useToast()
 
 const open = computed({
   get: () => isAdmin.value && state.value?.tournamentId === props.tournament.id && player.value != null,
@@ -28,6 +31,53 @@ const statusText = computed(() => {
   if (s.round_reached === lastRound.value) return `${s.rank}. Platz im Finale`
   return `Ausgeschieden im ${roundName(props.tournament, s.round_reached)}`
 })
+
+// --- swap with a player of another unplayed game in the same round ---------
+
+const swapWith = ref<number | null>(null)
+const swapping = ref(false)
+watch(() => player.value?.id, () => (swapWith.value = null))
+
+const swapOptions = computed(() => {
+  const own = next.value
+  if (!own || props.tournament.status !== 'running') return []
+  const round = props.tournament.rounds.find((r) => r.round === own.round)
+  return (round?.matches ?? [])
+    .filter((m) => m.id !== own.id && m.status !== 'done')
+    .flatMap((m) =>
+      m.entries.map((e) => {
+        const p = props.players.get(e.player_id)
+        const when = m.scheduled_at ? ` · ${formatTime(m.scheduled_at)}` : ''
+        return { id: e.player_id, tag: p?.gamertag ?? '?', label: `${p?.gamertag ?? '?'} – ${gameLabel(m)}${when}` }
+      }),
+    )
+    .sort((a, b) => a.tag.localeCompare(b.tag, 'de'))
+})
+
+async function swap() {
+  const me = player.value
+  const other = swapWith.value
+  if (!me || other == null) return
+  swapping.value = true
+  try {
+    const t = await api<Tournament>(`/tournaments/${props.tournament.id}/swap`, {
+      method: 'POST',
+      body: { player_id: me.id, other_player_id: other },
+    })
+    emit('update', t)
+    toast.show(`${me.gamertag} und ${props.players.get(other)?.gamertag} getauscht`)
+    swapWith.value = null
+  } catch {
+    // toast shown
+  } finally {
+    swapping.value = false
+  }
+}
+
+function mySwap(m: Match) {
+  const id = m.entries.find((e) => e.player_id === player.value?.id)?.swapped_with
+  return id != null ? props.players.get(id) : undefined
+}
 
 function myPlace(m: Match) {
   return m.entries.find((e) => e.player_id === player.value?.id)?.placement ?? null
@@ -72,6 +122,17 @@ function resultText(m: Match) {
 
       <p class="status"><span class="icon">flag</span>{{ statusText }}</p>
 
+      <form v-if="swapOptions.length" class="swap stack gap-8" @submit.prevent="swap">
+        <label for="swap-with"><span class="icon">swap_horiz</span>Mit Spieler aus einem anderen Game dieser Runde tauschen</label>
+        <div class="row gap-8">
+          <select id="swap-with" v-model="swapWith" class="input grow">
+            <option :value="null" disabled>Spieler wählen …</option>
+            <option v-for="o in swapOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
+          </select>
+          <KgButton type="submit" icon="swap_horiz" :loading="swapping" :disabled="swapWith == null">Tauschen</KgButton>
+        </div>
+      </form>
+
       <div v-if="matches.length" class="stack gap-8">
         <h6>Games</h6>
         <div v-for="m in matches" :key="m.id" class="game" :class="{ current: m.id === next?.id }">
@@ -85,6 +146,10 @@ function resultText(m: Match) {
               :class="myPlace(m) == null ? 'neutral' : (myPlace(m)! <= tournament.advance_per_match || m.round === lastRound) ? 'secondary' : 'warning'"
             >{{ resultText(m) }}</span>
           </div>
+          <p v-if="mySwap(m)" class="small swapped">
+            <span class="icon">swap_horiz</span>Hierher getauscht – vorher spielte hier
+            <PlayerLink :player="mySwap(m)" />
+          </p>
           <p v-if="others(m).length" class="small">
             gegen
             <template v-for="(e, i) in others(m)" :key="e.player_id">
@@ -121,6 +186,16 @@ function resultText(m: Match) {
 }
 .game.current { border-color: var(--secondary); }
 .title { color: var(--heading); font-weight: 600; }
+.swapped { align-items: center; color: var(--warning); display: flex; flex-wrap: wrap; gap: 4px; }
+.swapped .icon { font-size: 18px; }
+.swap {
+  background: var(--surface-sunken);
+  border-radius: 12px;
+  padding: 12px;
+}
+.swap label { align-items: center; color: var(--heading); display: flex; font-size: 0.875rem; font-weight: 500; gap: 8px; }
+.swap label .icon { color: var(--primary); font-size: 20px; }
+.swap select { min-width: 0; }
 .small { font-size: 0.875rem; }
 .small :deep(.player-link) { color: var(--heading); }
 </style>

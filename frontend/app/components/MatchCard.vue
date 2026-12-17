@@ -16,7 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [Match] }>()
 const hovered = defineModel<number | null>('hovered', { default: null })
 
-type Row = { player_id: number; placement: number | null; player?: Player } | { empty: string }
+type Row = { player_id: number; placement: number | null; swapped_with?: number | null; player?: Player } | { empty: string }
 
 const rows = computed<Row[]>(() => {
   const m = props.match
@@ -68,6 +68,12 @@ function outcome(placement: number | null) {
         >
           <span class="place monospace">{{ row.placement ?? '' }}</span>
           <span class="name grow"><PlayerLink :player="row.player" /></span>
+          <SwapBadge
+            v-if="row.swapped_with"
+            :partner="players.get(row.swapped_with)"
+            @mouseenter="hovered = row.swapped_with ?? null"
+            @mouseleave="hovered = row.player_id"
+          />
           <span v-if="row.player?.seed" class="seed monospace" title="Gesetzt">#{{ row.player.seed }}</span>
           <span v-if="!isFinal && row.placement != null && row.placement <= advance" class="icon tiny">arrow_forward</span>
         </li>

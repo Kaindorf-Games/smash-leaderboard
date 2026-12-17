@@ -19,7 +19,7 @@ useLive((e) => {
   <div v-if="tournament && tournament.rounds.length && tournament.status === 'running'" class="stack gap-8">
     <p class="small label">Nächste Games</p>
     <ScheduleList :tournament="tournament" :players="players" upcoming-only :limit="4" />
-    <PlayerDialog :tournament="tournament" :players="players" />
+    <PlayerDialog :tournament="tournament" :players="players" @update="tournament = $event" />
   </div>
 </template>
 

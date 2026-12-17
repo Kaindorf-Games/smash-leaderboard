@@ -109,6 +109,7 @@ function ordered(m: Match) {
           >
             <span v-if="e.placement" class="pl monospace">{{ e.placement }}.</span>
             <PlayerLink :player="players.get(e.player_id)" />
+            <SwapBadge v-if="e.swapped_with" :partner="players.get(e.swapped_with)" />
           </span>
           <template v-if="openFeeders(tournament, m).length">
             <span v-for="label in openFeeders(tournament, m)" :key="label" class="p tbd">{{ label }}</span>

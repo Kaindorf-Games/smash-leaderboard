@@ -164,6 +164,36 @@ def reset_result(db: Session, t: Tournament, match: Match) -> None:
     db.flush()
 
 
+def open_entry(t: Tournament, player_id: int) -> MatchEntry | None:
+    """The player's entry in the match they still have to play (not finished yet)."""
+    for m in t.matches:
+        if m.status == "done":
+            continue
+        for e in m.entries:
+            if e.player_id == player_id:
+                return e
+    return None
+
+
+def swap_players(db: Session, t: Tournament, player_id: int, other_id: int) -> None:
+    """Swap two players between two unplayed matches of the same round."""
+    if t.status != "running":
+        raise BracketError("Tauschen geht nur, während das Turnier läuft")
+    a, b = open_entry(t, player_id), open_entry(t, other_id)
+    if a is None or b is None:
+        raise BracketError("Beide Spieler müssen noch ein offenes Game haben")
+    if a.match.round != b.match.round:
+        raise BracketError("Getauscht werden kann nur innerhalb derselben Runde")
+    if a.match_id == b.match_id:
+        raise BracketError("Die Spieler sind schon im selben Game")
+    # Each takes the other's slot, so the feeder groups stay intact. Remember
+    # who was there before; swapping the same pair back clears the marker.
+    undo = a.swapped_with_id == other_id and b.swapped_with_id == player_id
+    a.player_id, b.player_id = other_id, player_id
+    a.swapped_with_id, b.swapped_with_id = (None, None) if undo else (player_id, other_id)
+    db.flush()
+
+
 def set_seeds(db: Session, t: Tournament, player_ids: list[int]) -> None:
     ids = {p.id for p in t.players}
     if len(set(player_ids)) != len(player_ids) or not set(player_ids) <= ids:

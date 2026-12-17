@@ -46,6 +46,9 @@ def ensure_columns(eng) -> None:
         "matches": {
             "time_override": "TIMESTAMP WITH TIME ZONE",
         },
+        "match_entries": {
+            "swapped_with_id": "INTEGER",
+        },
     }
     insp = inspect(eng)
     with eng.begin() as conn:

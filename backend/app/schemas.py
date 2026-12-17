@@ -29,6 +29,7 @@ class EntryOut(BaseModel):
     player_id: int
     slot: int
     placement: int | None
+    swapped_with: int | None = Field(default=None, description="Player who had this spot before an admin swap")
 
 
 class MatchOut(BaseModel):
@@ -95,6 +96,11 @@ class MatchTimeIn(BaseModel):
 
 class SeedsIn(BaseModel):
     player_ids: list[int]
+
+
+class SwapIn(BaseModel):
+    player_id: int
+    other_player_id: int = Field(description="Player in another unplayed game of the same round")
 
 
 class ResultIn(BaseModel):

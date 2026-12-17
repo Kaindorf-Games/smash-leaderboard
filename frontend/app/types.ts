@@ -13,6 +13,8 @@ export interface Entry {
   player_id: number
   slot: number
   placement: number | null
+  /** Player who had this spot before the admin swapped them */
+  swapped_with?: number | null
 }
 
 export interface Match {

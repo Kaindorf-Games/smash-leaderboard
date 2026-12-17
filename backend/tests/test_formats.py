@@ -153,3 +153,63 @@ def test_format_validation_and_lock(client):
     assert res.status_code == 409
     # Sending the unchanged format (e.g. together with a rename) is fine.
     assert client.patch(url, json={"name": "X", "players_per_match": 4}, headers=ADMIN).status_code == 200
+
+
+def _entries(t, round_no):
+    return {m["id"]: m for m in t["rounds"][round_no - 1]["matches"]}
+
+
+def _swap(client, t, a, b):
+    return client.post(f"/api/tournaments/{t['id']}/swap", json={"player_id": a, "other_player_id": b}, headers=ADMIN)
+
+
+def test_swap_players_in_same_round(client):
+    t = _tournament(client, 16, 4, 2)
+    t = client.post(f"/api/tournaments/{t['id']}/bracket", headers=ADMIN).json()
+    m1, m2, m3 = t["rounds"][0]["matches"][:3]
+    a, b = m1["entries"][0], m2["entries"][3]
+
+    res = _swap(client, t, a["player_id"], b["player_id"])
+    assert res.status_code == 200, res.text
+    t = res.json()
+    r1 = _entries(t, 1)
+    # Each player takes over the other's slot.
+    assert {"player_id": b["player_id"], "slot": a["slot"], "placement": None, "swapped_with": a["player_id"]} in r1[
+        m1["id"]
+    ]["entries"]
+    assert {"player_id": a["player_id"], "slot": b["slot"], "placement": None, "swapped_with": b["player_id"]} in r1[
+        m2["id"]
+    ]["entries"]
+    others = [e for e in r1[m1["id"]]["entries"] if e["player_id"] != b["player_id"]]
+    assert all(e["swapped_with"] is None for e in others)
+
+    # Swapping the same pair back removes the marker.
+    t = _swap(client, t, a["player_id"], b["player_id"]).json()
+    r1 = _entries(t, 1)
+    assert all(e["swapped_with"] is None for m in r1.values() for e in m["entries"])
+    t = _swap(client, t, a["player_id"], b["player_id"]).json()
+
+    # Same game, missing auth, unknown player.
+    assert _swap(client, t, m1["entries"][1]["player_id"], m1["entries"][2]["player_id"]).status_code == 422
+    assert client.post(f"/api/tournaments/{t['id']}/swap", json={"player_id": 1, "other_player_id": 2}).status_code == 401
+    assert _swap(client, t, a["player_id"], 999999).status_code == 422
+
+    # A finished game is locked: its players can't be swapped any more.
+    t = client.put(
+        f"/api/tournaments/{t['id']}/matches/{m3['id']}/result",
+        json={"ranking": [e["player_id"] for e in m3["entries"]]},
+        headers=ADMIN,
+    ).json()
+    loser = next(e["player_id"] for e in _entries(t, 1)[m3["id"]]["entries"] if e["placement"] == 4)
+    assert _swap(client, t, a["player_id"], loser).status_code == 422
+
+    # The winners of game 3 wait in round 2 and can't swap with round-1 players.
+    winner = next(e["player_id"] for e in _entries(t, 1)[m3["id"]]["entries"] if e["placement"] == 1)
+    res = _swap(client, t, winner, a["player_id"])
+    assert res.status_code == 422 and "Runde" in res.json()["detail"]
+
+
+def test_swap_needs_running_tournament(client):
+    t = _tournament(client, 8, 4, 2)
+    ids = [p["id"] for p in t["players"]]
+    assert _swap(client, t, ids[0], ids[1]).status_code == 422

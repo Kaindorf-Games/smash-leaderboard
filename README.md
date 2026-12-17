@@ -84,6 +84,9 @@ docker compose pull && docker compose up -d   # bzw. TAG=1.0.0 davor für eine f
 6. **Rangliste** zeigt Live-Platzierungen und am Ende das Podest.
 7. **Spieler-Details:** Klick auf einen Namen (Turnierbaum, Spielplan, Rangliste, Spielerliste) öffnet einen Dialog
    mit Klasse, Setzplatz, Platzierung, nächstem Game und allen bisherigen Games.
+   Während des Turniers kann der Admin dort den Spieler per Dropdown mit einem Spieler aus einem anderen,
+   noch nicht gespielten Game derselben Runde **tauschen** (z. B. wenn jemand später kommt).
+   Getauschte Spieler tragen im Turnierbaum und Spielplan ein ⇄-Abzeichen mit dem Namen, der vorher dort stand.
 8. **Vollbild** (für alle, z. B. Beamer): gespiegelter Turnierbaum mit Finale in der Mitte, automatisch skaliert,
    Uhr und „Als Nächstes“-Anzeige. Wechselt alle 20 s zwischen Turnierbaum, Spielplan und Rangliste (abschaltbar).
    `Esc` beendet den Vollbildmodus.

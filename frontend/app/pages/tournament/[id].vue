@@ -21,6 +21,9 @@ if (error.value?.statusCode === 404) {
 
 const players = computed(() => new Map<number, Player>((tournament.value?.players ?? []).map((p) => [p.id, p])))
 const hasBracket = computed(() => (tournament.value?.rounds.length ?? 0) > 0)
+const hasSwaps = computed(() =>
+  (tournament.value?.rounds ?? []).some((r) => r.matches.some((m) => m.entries.some((e) => e.swapped_with != null))),
+)
 
 type Tab = 'bracket' | 'schedule' | 'standings' | 'players'
 const TABS: Tab[] = ['bracket', 'schedule', 'standings', 'players']
@@ -250,6 +253,9 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
           Pro Game spielen bis zu {{ tournament.players_per_match }} Spieler,
           {{ tournament.advance_per_match === 1 ? 'nur der Sieger kommt' : `die Plätze 1–${tournament.advance_per_match} kommen` }} weiter.
           Matches mit höchstens {{ tournament.advance_per_match }} {{ tournament.advance_per_match === 1 ? 'Spieler sind' : 'Spielern sind' }} Freilose. <span class="seed-demo monospace">#1</span> = gesetzter Spieler.
+          <template v-if="hasSwaps">
+            <span class="swap-demo"><span class="icon">swap_horiz</span>Name</span> = vom Admin getauscht, vorher spielte hier „Name“.
+          </template>
           <template v-if="isAdmin">Klick auf einen Namen zeigt Details.</template>
         </p>
       </template>
@@ -298,7 +304,7 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
     />
   </main>
 
-  <PlayerDialog v-if="tournament" :tournament="tournament" :players="players" />
+  <PlayerDialog v-if="tournament" :tournament="tournament" :players="players" @update="apply" />
   </div>
 </template>
 
@@ -332,6 +338,17 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
 .notice .icon { color: var(--warning); }
 .legend { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }
 .legend .icon { font-size: 18px; }
+.swap-demo {
+  align-items: center;
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  border-radius: 6px;
+  color: var(--warning);
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 6px 0 2px;
+}
+.legend .swap-demo .icon { font-size: 16px; }
 .seed-demo {
   background: var(--primary-soft);
   border-radius: 6px;

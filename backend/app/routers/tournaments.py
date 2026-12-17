@@ -22,6 +22,7 @@ from ..schemas import (
     ResultIn,
     RoundOut,
     SeedsIn,
+    SwapIn,
     StandingOut,
     TournamentCreate,
     TournamentDetail,
@@ -67,7 +68,7 @@ def _detail(t: Tournament) -> TournamentDetail:
                 scheduled_at=at,
                 time_fixed=m.time_override is not None,
                 entries=[
-                    EntryOut(player_id=e.player_id, slot=e.slot, placement=e.placement)
+                    EntryOut(player_id=e.player_id, slot=e.slot, placement=e.placement, swapped_with=e.swapped_with_id)
                     for e in sorted(m.entries, key=lambda e: e.slot)
                 ],
             )
@@ -299,6 +300,18 @@ def reset_result(tournament_id: int, match_id: int, db: Session = Depends(get_db
         services.reset_result(db, t, m)
     except BracketError as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    return _commit(db, t)
+
+
+@router.post("/tournaments/{tournament_id}/swap", response_model=TournamentDetail, dependencies=admin)
+def swap_players(tournament_id: int, body: SwapIn, db: Session = Depends(get_db)):
+    """Swap two players between two unplayed games of the same round."""
+    t = _tournament(db, tournament_id)
+    try:
+        services.swap_players(db, t, body.player_id, body.other_player_id)
+    except BracketError as e:
+        db.rollback()
+        raise HTTPException(422, str(e)) from e
     return _commit(db, t)
 
 

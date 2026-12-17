@@ -93,6 +93,8 @@ class MatchEntry(Base):
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
     slot: Mapped[int] = mapped_column(Integer)
     placement: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1..players_per_match
+    # Set when the admin swapped this player in: the player who had this spot before.
+    swapped_with_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     match: Mapped[Match] = relationship(back_populates="entries")
     player: Mapped[Player] = relationship()
