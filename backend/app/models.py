@@ -28,6 +28,9 @@ class Tournament(Base):
     # Schedule: games start at start_time and follow every match_interval minutes.
     start_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     match_interval: Mapped[int] = mapped_column(Integer, default=10, server_default="10")
+    # Format: players per match and how many of them advance (see bracket.py).
+    players_per_match: Mapped[int] = mapped_column(Integer, default=4, server_default="4")
+    advance_per_match: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
 
     @property
     def start_utc(self) -> datetime | None:
@@ -89,7 +92,7 @@ class MatchEntry(Base):
     match_id: Mapped[int] = mapped_column(ForeignKey("matches.id", ondelete="CASCADE"), index=True)
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
     slot: Mapped[int] = mapped_column(Integer)
-    placement: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1..4
+    placement: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1..players_per_match
 
     match: Mapped[Match] = relationship(back_populates="entries")
     player: Mapped[Player] = relationship()

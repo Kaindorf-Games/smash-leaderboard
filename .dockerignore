@@ -10,3 +10,4 @@ secrets
 **/.pytest_cache
 backend/tests
 **/dist
+DB

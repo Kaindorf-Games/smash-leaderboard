@@ -20,24 +20,30 @@ def get_match(t: Tournament, round_no: int, position: int) -> Match | None:
     return None
 
 
+def branching(t: Tournament) -> int:
+    """How many matches feed each match of the next round."""
+    return t.players_per_match // t.advance_per_match
+
+
 def next_match(t: Tournament, m: Match) -> Match | None:
-    return get_match(t, m.round + 1, m.position // 2)
+    return get_match(t, m.round + 1, m.position // branching(t))
 
 
 def feeder_matches(t: Tournament, m: Match) -> list[Match]:
     if m.round == 1:
         return []
-    return [x for x in (get_match(t, m.round - 1, m.position * 2), get_match(t, m.round - 1, m.position * 2 + 1)) if x]
+    k = branching(t)
+    return [x for x in (get_match(t, m.round - 1, m.position * k + j) for j in range(k)) if x]
 
 
-def is_bye(m: Match, rounds_total: int) -> bool:
-    return m.round == 1 and rounds_total > 1 and len(m.entries) <= bracket.ADVANCE_PER_MATCH
+def is_bye(t: Tournament, m: Match, rounds_total: int) -> bool:
+    return m.round == 1 and rounds_total > 1 and len(m.entries) <= t.advance_per_match
 
 
 def played_matches(t: Tournament) -> list[Match]:
     """Matches that are actually played (no byes), in play order."""
     rounds = total_rounds(t)
-    return [m for m in sorted(t.matches, key=lambda m: (m.round, m.position)) if not is_bye(m, rounds)]
+    return [m for m in sorted(t.matches, key=lambda m: (m.round, m.position)) if not is_bye(t, m, rounds)]
 
 
 def schedule(t: Tournament) -> dict[int, tuple[int, datetime | None]]:
@@ -77,9 +83,11 @@ def generate(db: Session, t: Tournament, rng: random.Random | None = None) -> No
         raise BracketError("Mindestens 2 Spieler werden benötigt")
     clear_bracket(db, t)
 
-    groups = bracket.generate_first_round([SeedInput(p.id, p.seed) for p in players], rng)
+    g, a = t.players_per_match, t.advance_per_match
+    groups = bracket.generate_first_round([SeedInput(p.id, p.seed) for p in players], rng, g, a)
     m = len(groups)
-    rounds = bracket.round_count(len(players))
+    rounds = bracket.round_count(len(players), g, a)
+    k = g // a
 
     r = 1
     count = m
@@ -87,7 +95,7 @@ def generate(db: Session, t: Tournament, rng: random.Random | None = None) -> No
         for pos in range(count):
             match = Match(round=r, position=pos, status="pending")
             t.matches.append(match)
-        count //= 2
+        count //= k
         r += 1
     db.flush()
 
@@ -99,10 +107,10 @@ def generate(db: Session, t: Tournament, rng: random.Random | None = None) -> No
     t.status = "running"
     db.flush()
 
-    # Byes: a first-round match with only 2 players (not the final) needs no game.
+    # Byes: a first-round match where everybody advances (not the final) needs no game.
     for pos in range(m):
         match = get_match(t, 1, pos)
-        if rounds > 1 and len(match.entries) <= bracket.ADVANCE_PER_MATCH:
+        if is_bye(t, match, rounds):
             _apply_result(db, t, match, [e.player_id for e in match.entries])
 
 
@@ -118,8 +126,9 @@ def _apply_result(db: Session, t: Tournament, match: Match, ranking: list[int]) 
         db.flush()
         return
 
-    base_slot = (match.position % 2) * bracket.ADVANCE_PER_MATCH
-    advancing = sorted(match.entries, key=lambda e: e.placement)[: bracket.ADVANCE_PER_MATCH]
+    a = t.advance_per_match
+    base_slot = (match.position % branching(t)) * a
+    advancing = sorted(match.entries, key=lambda e: e.placement)[:a]
     for i, e in enumerate(advancing):
         nxt.entries.append(MatchEntry(player_id=e.player_id, slot=base_slot + i))
     if all(f.status == "done" for f in feeder_matches(t, nxt)):

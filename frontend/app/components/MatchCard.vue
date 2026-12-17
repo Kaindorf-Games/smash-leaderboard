@@ -6,8 +6,11 @@ const props = defineProps<{
   players: Map<number, Player>
   isFinal: boolean
   editable: boolean
-  /** Placeholder text for the two halves of a later-round match */
-  feeders?: [string, string]
+  /** Players per match and how many advance */
+  size: number
+  advance: number
+  /** Placeholder per feeder match of a later-round match ("Top 2 aus Game 3") */
+  feeders?: string[]
   highlight?: boolean
 }>()
 const emit = defineEmits<{ edit: [Match] }>()
@@ -22,18 +25,18 @@ const rows = computed<Row[]>(() => {
     if (m.status === 'done') entries.sort((a, b) => (a.placement ?? 9) - (b.placement ?? 9))
     return entries.map((e) => ({ ...e, player: props.players.get(e.player_id) }))
   }
-  // Later rounds: slots 0-1 from the first feeder, 2-3 from the second.
-  return [0, 1, 2, 3].map((slot) => {
+  // Later rounds: feeder j fills slots j*advance ... (j+1)*advance-1.
+  return Array.from({ length: props.size }, (_, slot) => {
     const e = m.entries.find((x) => x.slot === slot)
     if (e) return { ...e, player: props.players.get(e.player_id) }
-    return { empty: props.feeders?.[slot < 2 ? 0 : 1] ?? 'offen' }
+    return { empty: props.feeders?.[Math.floor(slot / props.advance)] ?? 'offen' }
   })
 })
 
 function outcome(placement: number | null) {
   if (placement == null) return ''
   if (props.isFinal) return `place-${Math.min(placement, 4)}`
-  return placement <= 2 ? 'advance' : 'out'
+  return placement <= props.advance ? 'advance' : 'out'
 }
 </script>
 
@@ -66,7 +69,7 @@ function outcome(placement: number | null) {
           <span class="place monospace">{{ row.placement ?? '' }}</span>
           <span class="name grow"><PlayerLink :player="row.player" /></span>
           <span v-if="row.player?.seed" class="seed monospace" title="Gesetzt">#{{ row.player.seed }}</span>
-          <span v-if="!isFinal && row.placement != null && row.placement <= 2" class="icon tiny">arrow_forward</span>
+          <span v-if="!isFinal && row.placement != null && row.placement <= advance" class="icon tiny">arrow_forward</span>
         </li>
       </template>
     </ul>

@@ -40,6 +40,8 @@ def ensure_columns(eng) -> None:
         "tournaments": {
             "start_time": "TIMESTAMP WITH TIME ZONE",
             "match_interval": "INTEGER NOT NULL DEFAULT 10",
+            "players_per_match": "INTEGER NOT NULL DEFAULT 4",
+            "advance_per_match": "INTEGER NOT NULL DEFAULT 2",
         },
         "matches": {
             "time_override": "TIMESTAMP WITH TIME ZONE",

@@ -65,6 +65,8 @@ class TournamentSummary(BaseModel):
     created_at: datetime
     start_time: datetime | None = None
     match_interval: int = 10
+    players_per_match: int = 4
+    advance_per_match: int = 2
     player_count: int = 0
 
 
@@ -82,6 +84,9 @@ class TournamentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     start_time: datetime | None = None  # send null to clear
     match_interval: int | None = Field(default=None, ge=1, le=180)
+    # Format, only while the bracket is not generated (see bracket.valid_formats)
+    players_per_match: int | None = Field(default=None, ge=2, le=8)
+    advance_per_match: int | None = Field(default=None, ge=1, le=4)
 
 
 class MatchTimeIn(BaseModel):

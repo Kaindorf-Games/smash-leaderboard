@@ -25,12 +25,7 @@ const list = computed(() => {
 const nextId = computed(() => readyGames(props.tournament)[0]?.id)
 const isFinal = (m: Match) => m.round === props.tournament.rounds.length
 
-function sides(m: Match) {
-  if (m.round === 1 || m.entries.length === 4) return null
-  const [a, b] = feederLabels(props.tournament, m)
-  const has = (slots: number[]) => m.entries.some((e) => slots.includes(e.slot))
-  return { first: has([0, 1]) ? null : a, second: has([2, 3]) ? null : b }
-}
+const advances = (placement: number | null) => placement != null && placement <= props.tournament.advance_per_match
 
 // Gap to the previous game when it is longer than the normal interval (a break).
 function breakBefore(index: number): number {
@@ -110,14 +105,13 @@ function ordered(m: Match) {
             v-for="e in ordered(m)"
             :key="e.player_id"
             class="p"
-            :class="{ adv: e.placement != null && e.placement <= 2, out: e.placement != null && e.placement > 2 }"
+            :class="{ adv: advances(e.placement), out: e.placement != null && !advances(e.placement) }"
           >
             <span v-if="e.placement" class="pl monospace">{{ e.placement }}.</span>
             <PlayerLink :player="players.get(e.player_id)" />
           </span>
-          <template v-if="sides(m)">
-            <span v-if="sides(m)!.first" class="p tbd">{{ sides(m)!.first }}</span>
-            <span v-if="sides(m)!.second" class="p tbd">{{ sides(m)!.second }}</span>
+          <template v-if="openFeeders(tournament, m).length">
+            <span v-for="label in openFeeders(tournament, m)" :key="label" class="p tbd">{{ label }}</span>
           </template>
         </div>
         <form v-if="editable && editingId === m.id" class="edit row gap-8 wrap" @submit.prevent="saveTime(m)">

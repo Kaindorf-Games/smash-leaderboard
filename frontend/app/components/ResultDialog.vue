@@ -2,7 +2,15 @@
 import type { Match, Player } from '~/types'
 
 const open = defineModel<boolean>({ required: true })
-const props = defineProps<{ match: Match | null; title: string; players: Map<number, Player>; isFinal: boolean; busy: boolean }>()
+const props = defineProps<{
+  match: Match | null
+  title: string
+  players: Map<number, Player>
+  isFinal: boolean
+  /** How many of the match advance (top N) */
+  advance: number
+  busy: boolean
+}>()
 const emit = defineEmits<{ save: [number[]]; reset: [] }>()
 
 // ranking[i] = player id that finished in place i+1
@@ -43,8 +51,8 @@ function placeOf(pid: number) {
 
 function hint(place: number | null) {
   if (place == null) return ''
-  if (props.isFinal) return ['🥇 Sieger', '🥈 2. Platz', '🥉 3. Platz', '4. Platz'][place - 1] ?? ''
-  return place <= 2 ? 'kommt weiter' : 'scheidet aus'
+  if (props.isFinal) return ['🥇 Sieger', '🥈 2. Platz', '🥉 3. Platz'][place - 1] ?? `${place}. Platz`
+  return place <= props.advance ? 'kommt weiter' : 'scheidet aus'
 }
 </script>
 
@@ -57,7 +65,7 @@ function hint(place: number | null) {
         v-for="e in entries"
         :key="e.player_id"
         class="pick row gap-12"
-        :class="{ ranked: placeOf(e.player_id) != null, top: (placeOf(e.player_id) ?? 9) <= 2, final: isFinal }"
+        :class="{ ranked: placeOf(e.player_id) != null, top: (placeOf(e.player_id) ?? 99) <= advance, final: isFinal }"
         @click="toggle(e.player_id)"
       >
         <span class="badge monospace">{{ placeOf(e.player_id) ?? '' }}</span>

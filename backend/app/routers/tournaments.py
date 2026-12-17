@@ -42,11 +42,11 @@ def _tournament(db: Session, tournament_id: int) -> Tournament:
     return t
 
 
-def _require_setup(t: Tournament) -> None:
+def _require_setup(t: Tournament, what: str = "Spieler") -> None:
     if t.status != "setup":
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "Der Turnierbaum ist schon erstellt. Setze ihn zurück, um Spieler zu ändern.",
+            f"Der Turnierbaum ist schon erstellt. Setze ihn zurück, um {what} zu ändern.",
         )
 
 
@@ -62,7 +62,7 @@ def _detail(t: Tournament) -> TournamentDetail:
                 round=m.round,
                 position=m.position,
                 status=m.status,
-                is_bye=services.is_bye(m, rounds_total),
+                is_bye=services.is_bye(t, m, rounds_total),
                 number=number,
                 scheduled_at=at,
                 time_fixed=m.time_override is not None,
@@ -79,10 +79,12 @@ def _detail(t: Tournament) -> TournamentDetail:
         created_at=t.created_at,
         start_time=t.start_utc,
         match_interval=t.match_interval,
+        players_per_match=t.players_per_match,
+        advance_per_match=t.advance_per_match,
         player_count=len(t.players),
         players=[PlayerOut.model_validate(p) for p in t.players],
         rounds=[
-            RoundOut(round=r, name=bracket.round_name(r, rounds_total), matches=sorted(ms, key=lambda m: m.position))
+            RoundOut(round=r, name=bracket.round_name(r, rounds_total, services.branching(t)), matches=sorted(ms, key=lambda m: m.position))
             for r, ms in sorted(rounds.items())
         ],
         standings=[StandingOut(**s) for s in services.standings(t)],
@@ -120,6 +122,8 @@ def list_tournaments(db: Session = Depends(get_db)):
             created_at=t.created_at,
             start_time=t.start_utc,
             match_interval=t.match_interval,
+            players_per_match=t.players_per_match,
+            advance_per_match=t.advance_per_match,
             player_count=counts.get(t.id, 0),
         )
         for t in ts
@@ -168,9 +172,19 @@ def get_tournament(tournament_id: int, db: Session = Depends(get_db)):
 
 @router.patch("/tournaments/{tournament_id}", response_model=TournamentDetail, dependencies=admin)
 def update_tournament(tournament_id: int, body: TournamentUpdate, db: Session = Depends(get_db)):
-    """Rename, set the start time (null clears it) or the minutes between games."""
+    """Rename, set the start time (null clears it), the minutes between games or the format."""
     t = _tournament(db, tournament_id)
     fields = body.model_fields_set
+    if fields & {"players_per_match", "advance_per_match"}:
+        g = body.players_per_match or t.players_per_match
+        a = body.advance_per_match or t.advance_per_match
+        if (g, a) != (t.players_per_match, t.advance_per_match):
+            _require_setup(t, "das Format")
+            try:
+                bracket.check_format(g, a)
+            except BracketError as e:
+                raise HTTPException(422, str(e)) from e
+            t.players_per_match, t.advance_per_match = g, a
     if "name" in fields and body.name:
         t.name = body.name.strip()
     if "start_time" in fields:
@@ -296,7 +310,7 @@ def set_match_time(tournament_id: int, match_id: int, body: MatchTimeIn, db: Ses
     """
     t = _tournament(db, tournament_id)
     m = _match(db, t, match_id)
-    if services.is_bye(m, services.total_rounds(t)):
+    if services.is_bye(t, m, services.total_rounds(t)):
         raise HTTPException(422, "Ein Freilos hat keine Spielzeit")
     at = body.scheduled_at
     if at is not None and at.tzinfo is None:

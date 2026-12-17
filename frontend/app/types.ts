@@ -49,6 +49,9 @@ export interface TournamentSummary {
   created_at: string
   start_time: string | null
   match_interval: number
+  /** Format: players per game and how many of them advance */
+  players_per_match: number
+  advance_per_match: number
   player_count: number
 }
 

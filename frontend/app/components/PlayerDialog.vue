@@ -42,7 +42,7 @@ function resultText(m: Match) {
   const p = myPlace(m)
   if (p == null) return m.status === 'ready' ? 'Bereit' : 'Wartet auf Gegner'
   if (m.round === lastRound.value) return `${p}. Platz`
-  return p <= 2 ? `${p}. Platz – weiter` : `${p}. Platz – ausgeschieden`
+  return p <= props.tournament.advance_per_match ? `${p}. Platz – weiter` : `${p}. Platz – ausgeschieden`
 }
 </script>
 
@@ -82,7 +82,7 @@ function resultText(m: Match) {
             </span>
             <span
               class="chip"
-              :class="myPlace(m) == null ? 'neutral' : (myPlace(m)! <= 2 || m.round === lastRound) ? 'secondary' : 'warning'"
+              :class="myPlace(m) == null ? 'neutral' : (myPlace(m)! <= tournament.advance_per_match || m.round === lastRound) ? 'secondary' : 'warning'"
             >{{ resultText(m) }}</span>
           </div>
           <p v-if="others(m).length" class="small">

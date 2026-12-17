@@ -9,7 +9,7 @@ services:
     secrets:
       - postgres_password
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - ./DB:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U smash -d smash"]
       interval: 5s
@@ -39,5 +39,3 @@ secrets:
   admin_password:
     file: ./secrets/admin_password
 
-volumes:
-  pgdata:

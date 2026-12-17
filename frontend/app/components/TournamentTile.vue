@@ -14,6 +14,7 @@ const phase = computed(() => props.tournament.status)
         <div class="row gap-8 wrap">
           <span class="chip" :class="statusChip[tournament.status]">{{ statusLabel[tournament.status] }}</span>
           <span class="chip neutral"><span class="icon">group</span>{{ tournament.player_count }} Spieler</span>
+          <span class="chip neutral"><span class="icon">sports_esports</span>{{ tournament.players_per_match }}er · {{ advanceLabel(tournament.advance_per_match) }}</span>
           <span v-if="tournament.start_time" class="chip neutral"><span class="icon">schedule</span>Start {{ formatDateTime(tournament.start_time) }}</span>
           <span v-else class="chip neutral"><span class="icon">event</span>{{ formatDate(tournament.created_at) }}</span>
         </div>

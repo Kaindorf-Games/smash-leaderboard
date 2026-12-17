@@ -22,18 +22,25 @@ interface Column {
   /** where lines come in from / go out to */
   inFrom: ('left' | 'right')[]
   outTo: 'left' | 'right' | null
+  /** consecutive matches that feed the same next match (joined by a vertical line) */
+  group: number
 }
+
+const k = computed(() => branching(props.tournament))
 
 const columns = computed<Column[]>(() => {
   const rs = rounds.value
   const R = rs.length
-  if (!props.fit || R < 2) {
+  // Mirroring needs every round to split into two equal sides, i.e. an even
+  // number of feeders per match (2 for 4 players / top 2).
+  if (!props.fit || R < 2 || k.value % 2) {
     return rs.map((r) => ({
       key: `${r.round}`,
       round: r,
       matches: r.matches,
       inFrom: r.round > 1 ? ['left'] : [],
       outTo: r.round < R ? 'right' : null,
+      group: k.value,
     }))
   }
   // Mirrored: first half of every round on the left, second half on the right.
@@ -41,12 +48,33 @@ const columns = computed<Column[]>(() => {
   const right: Column[] = []
   for (const r of rs.slice(0, -1)) {
     const half = r.matches.length / 2
-    left.push({ key: `l${r.round}`, round: r, matches: r.matches.slice(0, half), inFrom: r.round > 1 ? ['left'] : [], outTo: 'right' })
-    right.unshift({ key: `r${r.round}`, round: r, matches: r.matches.slice(half), inFrom: r.round > 1 ? ['right'] : [], outTo: 'left' })
+    // The round before the final feeds it from both sides: half a group each.
+    const group = r.round === R - 1 ? k.value / 2 : k.value
+    const inFrom = r.round > 1 ? ['left' as const] : []
+    left.push({ key: `l${r.round}`, round: r, matches: r.matches.slice(0, half), inFrom, outTo: 'right', group })
+    right.unshift({
+      key: `r${r.round}`,
+      round: r,
+      matches: r.matches.slice(half),
+      inFrom: r.round > 1 ? ['right'] : [],
+      outTo: 'left',
+      group,
+    })
   }
   const final = rs[R - 1]!
-  return [...left, { key: 'final', round: final, matches: final.matches, inFrom: ['left', 'right'], outTo: null }, ...right]
+  return [
+    ...left,
+    { key: 'final', round: final, matches: final.matches, inFrom: ['left', 'right'], outTo: null, group: 1 },
+    ...right,
+  ]
 })
+
+/** Where a slot sits in its feeder group: the vertical joiner runs from first to last. */
+function joinClass(c: Column, index: number) {
+  if (!c.outTo || c.group < 2) return ''
+  const i = index % c.group
+  return i === 0 ? 'join-first' : i === c.group - 1 ? 'join-last' : 'join-mid'
+}
 </script>
 
 <template>
@@ -61,7 +89,6 @@ const columns = computed<Column[]>(() => {
           'in-right': c.inFrom.includes('right'),
           'out-left': c.outTo === 'left',
           'out-right': c.outTo === 'right',
-          pairs: c.matches.length > 1,
           center: c.key === 'final' && fit,
         }"
       >
@@ -70,7 +97,7 @@ const columns = computed<Column[]>(() => {
           <p class="small">{{ c.round.matches.length }} {{ c.round.matches.length === 1 ? 'Match' : 'Matches' }}</p>
         </div>
         <div class="matches">
-          <div v-for="m in c.matches" :key="m.id" class="slot">
+          <div v-for="(m, i) in c.matches" :key="m.id" class="slot" :class="joinClass(c, i)">
             <span v-if="c.inFrom.includes('left')" class="in in-l" />
             <span v-if="c.inFrom.includes('right')" class="in in-r" />
             <MatchCard
@@ -80,6 +107,8 @@ const columns = computed<Column[]>(() => {
               :feeders="feederLabels(tournament, m)"
               :highlight="fit && m.id === nextGame"
               :is-final="c.round.round === last"
+              :size="tournament.players_per_match"
+              :advance="tournament.advance_per_match"
               :editable="editable"
               @edit="emit('edit', $event)"
             />
@@ -114,7 +143,7 @@ const columns = computed<Column[]>(() => {
   flex-direction: column;
 }
 /* Each slot takes an equal share of the column height, so a match in the
-   next round sits exactly between its two feeders. */
+   next round sits exactly in the middle of its feeders. */
 .slot {
   align-items: center;
   display: flex;
@@ -136,15 +165,16 @@ const columns = computed<Column[]>(() => {
 .col.out-right .slot::after { right: 0; }
 .col.out-left .slot::after { left: 0; }
 
-/* vertical joiner between two feeder matches */
-.col.pairs.out-right .slot::before, .col.pairs.out-left .slot::before {
+/* vertical joiner through the feeder matches of one next-round match */
+.slot[class*='join-']::before {
   content: '';
   position: absolute;
 }
-.col.pairs.out-right .slot::before { border-right: 2px solid var(--line); right: 0; }
-.col.pairs.out-left .slot::before { border-left: 2px solid var(--line); left: 0; }
-.col.pairs .slot:nth-child(odd)::before { bottom: 0; top: 50%; }
-.col.pairs .slot:nth-child(even)::before { bottom: 50%; top: 0; }
+.col.out-right .slot[class*='join-']::before { border-right: 2px solid var(--line); right: 0; }
+.col.out-left .slot[class*='join-']::before { border-left: 2px solid var(--line); left: 0; }
+.slot.join-first::before { bottom: 0; top: 50%; }
+.slot.join-mid::before { bottom: 0; top: 0; }
+.slot.join-last::before { bottom: 50%; top: 0; }
 
 /* line into a match */
 .in {

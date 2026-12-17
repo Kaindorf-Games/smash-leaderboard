@@ -21,17 +21,22 @@ export function gameLabel(m: Match): string {
 }
 
 /**
- * Text for the two open halves of a later-round match, e.g.
- * ["Top 2 aus Game 3", "Top 2 aus Game 4"]. Slots 0-1 come from the
- * first feeder, slots 2-3 from the second.
+ * One text per feeder of a later-round match, e.g. ["Top 2 aus Game 3",
+ * "Top 2 aus Game 4"]. Feeder j fills the slots j*advance ... (j+1)*advance-1.
  */
-export function feederLabels(t: Tournament, m: Match): [string, string] {
-  if (m.round === 1) return ['', '']
-  const label = (pos: number) => {
-    const f = findMatch(t, m.round - 1, pos)
-    return f ? `Top 2 aus ${gameLabel(f)}` : 'offen'
-  }
-  return [label(m.position * 2), label(m.position * 2 + 1)]
+export function feederLabels(t: Tournament, m: Match): string[] {
+  if (m.round === 1) return []
+  const k = branching(t)
+  return Array.from({ length: k }, (_, j) => {
+    const f = findMatch(t, m.round - 1, m.position * k + j)
+    return f ? `${advanceLabel(t.advance_per_match)} aus ${gameLabel(f)}` : 'offen'
+  })
+}
+
+/** Feeder labels of the groups that have not arrived in this match yet. */
+export function openFeeders(t: Tournament, m: Match): string[] {
+  const a = t.advance_per_match
+  return feederLabels(t, m).filter((_, j) => !m.entries.some((e) => Math.floor(e.slot / a) === j))
 }
 
 /** Games that are playable now (all players known, no result yet). */

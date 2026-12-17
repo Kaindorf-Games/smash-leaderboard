@@ -196,6 +196,7 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
           <div class="row gap-8 wrap">
             <span class="chip" :class="statusChip[tournament.status]">{{ statusLabel[tournament.status] }}</span>
             <span class="chip neutral"><span class="icon">group</span>{{ tournament.players.length }} Spieler</span>
+            <span class="chip neutral"><span class="icon">sports_esports</span>{{ formatLabel(tournament) }}</span>
             <span v-if="tournament.start_time" class="chip neutral">
               <span class="icon">schedule</span>Start {{ formatDateTime(tournament.start_time) }} · alle {{ tournament.match_interval }} min
             </span>
@@ -246,8 +247,9 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
         <BracketView :tournament="tournament" :players="players" :editable="isAdmin" @edit="openMatch" />
         <p class="small legend">
           <span class="icon">info</span>
-          Pro Game spielen bis zu 4 Spieler, die Plätze 1 und 2 kommen weiter.
-          Matches mit nur 2 Spielern sind Freilose. <span class="seed-demo monospace">#1</span> = gesetzter Spieler.
+          Pro Game spielen bis zu {{ tournament.players_per_match }} Spieler,
+          {{ tournament.advance_per_match === 1 ? 'nur der Sieger kommt' : `die Plätze 1–${tournament.advance_per_match} kommen` }} weiter.
+          Matches mit höchstens {{ tournament.advance_per_match }} {{ tournament.advance_per_match === 1 ? 'Spieler sind' : 'Spielern sind' }} Freilose. <span class="seed-demo monospace">#1</span> = gesetzter Spieler.
           <template v-if="isAdmin">Klick auf einen Namen zeigt Details.</template>
         </p>
       </template>
@@ -278,6 +280,7 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
           <span class="icon">lock</span>
           <p>Der Turnierbaum ist erstellt. Um Spieler oder die Setzliste zu ändern, klicke auf „Spieler bearbeiten“ (setzt den Baum zurück).</p>
         </KgCard>
+        <FormatSettings v-if="isAdmin && !hasBracket" :tournament="tournament" @update="apply" />
         <PlayerSetup :tournament="tournament" :editable="isAdmin && !hasBracket" @update="apply" />
       </template>
     </div>
@@ -288,6 +291,7 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
       :title="editingTitle"
       :players="players"
       :is-final="!!editing && editing.round === tournament.rounds.length"
+      :advance="tournament.advance_per_match"
       :busy="busy"
       @save="saveResult"
       @reset="resetResult"

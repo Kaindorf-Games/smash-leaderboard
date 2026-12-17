@@ -1,7 +1,7 @@
 # Kaindorf Games – Smash Turnier-Leaderboard
 
 Turnierbaum und Rangliste für Super Smash Bros. Ultimate.
-Bis zu 32 Spieler, 4 Spieler pro Match, die besten 2 kommen weiter.
+Bis zu 32 Spieler, Free-for-all-Games, die Besten kommen weiter – pro Turnier einstellbar (Standard: 4 Spieler, Top 2).
 
 - **Backend:** FastAPI + SQLAlchemy + PostgreSQL (`backend/`)
 - **Frontend:** Nuxt 4 im Design der Kaindorf-Games-Plattform, Hell/Dunkel (`frontend/`)
@@ -75,9 +75,10 @@ docker compose pull && docker compose up -d   # bzw. TAG=1.0.0 davor für eine f
 2. **Topspieler setzen** (Tab *Spieler*): Stern anklicken, Reihenfolge mit den Pfeilen ändern.
    Gesetzte Spieler kommen in verschiedene Matches und Bracket-Hälften (Setzliste #1 und #2 erst im Finale),
    die Top-Seeds bekommen bei ungerader Spielerzahl die kleineren Gruppen.
+   **Format** (gleicher Tab, solange kein Turnierbaum besteht): Spieler pro Game (2–8) und wie viele weiterkommen.
 3. **Turnierbaum erstellen.** Übrige Spieler werden zufällig verteilt.
 4. **Ergebnisse eintragen:** Im Match auf *Ergebnis eintragen*, Spieler in Reihenfolge der Platzierung anklicken.
-   Platz 1+2 rücken automatisch weiter. Ergebnisse lassen sich ändern/löschen, solange das nächste Match noch nicht gespielt ist.
+   Die Weiterkommenden rücken automatisch nach. Ergebnisse lassen sich ändern/löschen, solange das nächste Match noch nicht gespielt ist.
 5. **Zeitplan** (Tab *Spielplan*, Admin): Turnierbeginn und Minuten pro Game (Standard 10) festlegen.
    Jedes Game bekommt eine Uhrzeit (Freilose werden übersprungen). Die Übersicht zeigt die nächsten Games.
 6. **Rangliste** zeigt Live-Platzierungen und am Ende das Podest.
@@ -99,15 +100,24 @@ WebSocket-Verbindungen im Prozess gehalten werden.
 
 ### Turnierform
 
-| Spieler | Runden                                      |
-|---------|---------------------------------------------|
-| 2–4     | Finale                                       |
-| 5–8     | 2 Matches → Finale                           |
-| 9–16    | 4 Matches → Halbfinale → Finale              |
-| 17–32   | 8 Matches → Viertelfinale → Halbfinale → Finale |
+Pro Turnier einstellbar: **g** Spieler pro Game, die besten **a** kommen weiter. Damit jedes spätere Game genau
+voll wird, muss `a` ein Teiler von `g` sein und höchstens die Hälfte: Jedes Game bekommt dann die Weiterkommenden
+aus `g / a` Games der Vorrunde. Die Rundenzahl ergibt sich aus der Spielerzahl. Beispiele für 32 Spieler:
 
-Spieler werden gleichmäßig verteilt (Gruppen von 3–4). Matches mit nur 2 Spielern sind Freilose.
-Ausgeschiedene teilen sich Plätze nach Runde und Platzierung (z. B. beide Dritten im Halbfinale = Platz 5).
+| Format                | Runden                                          |
+|-----------------------|-------------------------------------------------|
+| 4 Spieler, Top 2      | 8 Games → Viertelfinale → Halbfinale → Finale     |
+| 2 Spieler, Sieger     | 16 → 8 → 4 → 2 → Finale (klassisches K.-o.)       |
+| 6 Spieler, Top 2      | 9 Games → 3 Games → Finale                        |
+| 8 Spieler, Top 2      | 4 Games → Finale                                  |
+| 8 Spieler, Sieger     | 8 Games → Finale mit 8 Spielern                   |
+
+Mit 4 Spielern / Top 2: 2–4 Spieler = nur Finale, 5–8 = 2 Games → Finale, 9–16 = 4 Games → Halbfinale → Finale.
+
+Spieler werden gleichmäßig auf die erste Runde verteilt. Ein Game mit höchstens `a` Spielern ist ein Freilos
+(alle kommen weiter). Ausgeschiedene teilen sich Plätze nach Runde und Platzierung (z. B. beide Dritten im
+Halbfinale = Platz 5). Der gespiegelte Turnierbaum im Vollbild braucht eine gerade Zahl `g / a`, sonst wird er
+von links nach rechts gezeichnet.
 
 ## Entwicklung
 

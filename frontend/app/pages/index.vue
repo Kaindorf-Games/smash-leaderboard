@@ -19,7 +19,7 @@ useHead({ title: 'Übersicht – Kaindorf Games Smash' })
       <div class="stack gap-8">
         <p class="overline">Super Smash Bros. Ultimate</p>
         <h1>Willkommen zu den Kaindorf Games</h1>
-        <p class="subtitle">4 Spieler pro Match – die besten 2 kommen weiter.</p>
+        <p class="subtitle">Turnierbaum, Spielplan und Rangliste – live.</p>
       </div>
 
       <div class="grid" :class="{ 'with-import': isAdmin }">
