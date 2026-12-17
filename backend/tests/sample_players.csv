@@ -1,0 +1,32 @@
+user_id;user_name;email;discord;player_name;team_id;team_name;is_captain;Name;Klasse
+100;user0;user0@example.org;;Fox;2000;;TRUE;Anna Müller ;1AHIF
+101;user1;user1@example.org;;Größenwahn;2001;;TRUE;Ben Müller ;2AHIF
+102;user2;user2@example.org;;Bürgermeister;2002;;TRUE;Clara Müller ;3AHIF
+103;user3;user3@example.org;;Kirby4Life;2003;;TRUE;David Müller ;4AHIF
+104;user4;user4@example.org;;PikaPal;2004;;TRUE;Eva Huber ;5AHIF
+105;user5;user5@example.org;;Lunatic;2005;;TRUE;Felix Huber ;1AHIF
+106;user6;user6@example.org;;Shadow;2006;;TRUE;Greta Huber ;2AHIF
+107;user7;user7@example.org;;Zappy;2007;;TRUE;Hannes Huber ;3AHIF
+108;user8;user8@example.org;;Mario Main;2008;;TRUE;Ida Wagner ;4AHIF
+109;user9;user9@example.org;;Wolfie;2009;;TRUE;Jonas Wagner ;5AHIF
+110;user10;user10@example.org;;Sheikah;2010;;TRUE;Anna Wagner ;1AHIF
+111;user11;user11@example.org;;Ness;2011;;TRUE;Ben Wagner ;2AHIF
+112;user12;user12@example.org;;Inkling;2012;;TRUE;Clara Pichler ;3AHIF
+113;user13;user13@example.org;;Pit Stop;2013;;TRUE;David Pichler ;4AHIF
+114;user14;user14@example.org;;Marth;2014;;TRUE;Eva Pichler ;5AHIF
+115;user15;user15@example.org;;Lucina;2015;;TRUE;Felix Pichler ;1AHIF
+116;user16;user16@example.org;;Snake;2016;;TRUE;Greta Steiner ;2AHIF
+117;user17;user17@example.org;;Cloud;2017;;TRUE;Hannes Steiner ;3AHIF
+118;user18;user18@example.org;;Sora;2018;;TRUE;Ida Steiner ;4AHIF
+119;user19;user19@example.org;;Joker;2019;;TRUE;Jonas Steiner ;5AHIF
+120;user20;user20@example.org;;Ike;2020;;TRUE;Anna Moser ;1AHIF
+121;user21;user21@example.org;;Roy;2021;;TRUE;Ben Moser ;2AHIF
+122;user22;user22@example.org;;Pac;2022;;TRUE;Clara Moser ;3AHIF
+123;user23;user23@example.org;;Mega;2023;;TRUE;David Moser ;4AHIF
+124;user24;user24@example.org;;Sonic;2024;;TRUE;Eva Mayer ;5AHIF
+125;user25;user25@example.org;;Yoshi;2025;;TRUE;Felix Mayer ;1AHIF
+126;user26;user26@example.org;;Bowser Jr;2026;;TRUE;Greta Mayer ;2AHIF
+127;user27;user27@example.org;;Peach;2027;;TRUE;Hannes Mayer ;3AHIF
+128;user28;user28@example.org;;Daisy;2028;;TRUE;Ida Hofer ;4AHIF
+129;user29;user29@example.org;;Rosalina;2029;;TRUE;Jonas Hofer ;5AHIF
+130;user30;user30@example.org;;Steve;2030;;TRUE;Anna Hofer ;1AHIF
