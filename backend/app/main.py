@@ -9,6 +9,7 @@ from .db import Base, engine, ensure_columns
 from .live import BroadcastChangesMiddleware
 from .live import router as live_router
 from .routers import tournaments
+from .spa import mount_frontend
 
 
 @asynccontextmanager
@@ -33,3 +34,7 @@ app.include_router(live_router)
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True}
+
+
+if settings.frontend_dir:
+    mount_frontend(app, settings.frontend_dir)

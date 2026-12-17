@@ -4,8 +4,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: smash
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smash}
       POSTGRES_DB: smash
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -14,34 +16,28 @@ services:
       timeout: 3s
       retries: 10
 
-  backend:
-    build: ./backend
+  app:
+    image: ghcr.io/kaindorf-games/smash-leaderboard:${TAG:-latest}
+    build: .
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+psycopg://smash:${POSTGRES_PASSWORD:-smash}@db:5432/smash
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      DATABASE_URL: postgresql+psycopg://smash@db:5432/smash
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    secrets:
+      - postgres_password
+      - admin_password
+    ports:
+      - "3000:8000"
     depends_on:
       db:
         condition: service_healthy
 
-  frontend:
-    build: ./frontend
-    restart: unless-stopped
-    environment:
-      NUXT_API_URL: http://backend:8000
-    depends_on:
-      - backend
-
-  proxy:
-    image: nginx:1.29-alpine
-    restart: unless-stopped
-    volumes:
-      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    ports:
-      - "${PORT:-3000}:80"
-    depends_on:
-      - frontend
-      - backend
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  admin_password:
+    file: ./secrets/admin_password
 
 volumes:
   pgdata:

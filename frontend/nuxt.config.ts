@@ -1,6 +1,9 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
+  // Single-page app: `nuxi generate` emits static files that FastAPI serves
+  // from the same image and port as the API (see /Dockerfile).
+  ssr: false,
   css: [
     '@fontsource/poppins/400.css',
     '@fontsource/poppins/500.css',
@@ -11,10 +14,10 @@ export default defineNuxtConfig({
     '~/assets/css/main.css',
   ],
   runtimeConfig: {
-    // Where the Nuxt server forwards /api/** to. Override with NUXT_API_URL.
+    // `nuxt dev` forwards /api/** here (server/routes/api). Override with NUXT_API_URL.
     apiUrl: 'http://localhost:8000',
     public: {
-      // WebSocket for live updates. Empty = same host (/api/ws via nginx).
+      // WebSocket for live updates. Empty = same host and port as the page.
       wsUrl: '',
     },
   },

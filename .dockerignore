@@ -1,0 +1,12 @@
+.git
+.github
+.env
+secrets
+**/node_modules
+**/.nuxt
+**/.output
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/tests
+**/dist
