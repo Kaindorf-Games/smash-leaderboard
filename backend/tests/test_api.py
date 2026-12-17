@@ -159,3 +159,51 @@ def test_websocket_announces_changes(client):
         client.post(f"/api/tournaments/{t['id']}/bracket")  # 401
         ws.send_text("ping")
         assert ws.receive_json() == {"type": "pong"}
+
+
+def test_moving_one_game_shifts_the_following(client):
+    t = _import(client, SAMPLE.read_bytes()).json()  # 31 players -> 15 games
+    tid = t["id"]
+    client.post(f"/api/tournaments/{tid}/bracket", headers=ADMIN)
+    t = client.patch(f"/api/tournaments/{tid}", json={"start_time": "2026-12-18T08:00:00Z"}, headers=ADMIN).json()
+
+    def times(t):
+        played = sorted((m for r in t["rounds"] for m in r["matches"] if m["number"]), key=lambda m: m["number"])
+        return played, [m["scheduled_at"][11:16] for m in played]
+
+    played, before = times(t)
+    assert before[:6] == ["08:00", "08:10", "08:20", "08:30", "08:40", "08:50"]
+
+    # 30 min break before game 5: game 5 at 09:10 instead of 08:40, the rest follows
+    g5 = played[4]
+    t = client.put(f"/api/tournaments/{tid}/matches/{g5['id']}/time", json={"scheduled_at": "2026-12-18T09:10:00Z"}, headers=ADMIN).json()
+    played, after = times(t)
+    assert after[:4] == before[:4]
+    assert after[4:7] == ["09:10", "09:20", "09:30"]
+    assert after[-1] == "10:50"  # final moved by 30 min (was 10:20)
+    assert [m["time_fixed"] for m in played].count(True) == 1
+
+    # changing the interval keeps the fixed game where it is
+    t = client.patch(f"/api/tournaments/{tid}", json={"match_interval": 5}, headers=ADMIN).json()
+    _, iv = times(t)
+    assert iv[:6] == ["08:00", "08:05", "08:10", "08:15", "09:10", "09:15"]
+    client.patch(f"/api/tournaments/{tid}", json={"match_interval": 10}, headers=ADMIN)
+
+    # back to automatic
+    t = client.put(f"/api/tournaments/{tid}/matches/{g5['id']}/time", json={"scheduled_at": None}, headers=ADMIN).json()
+    assert times(t)[1] == before
+
+    # naive time rejected, byes rejected, admin required
+    assert client.put(f"/api/tournaments/{tid}/matches/{g5['id']}/time", json={"scheduled_at": "2026-12-18T09:10:00"}, headers=ADMIN).status_code == 422
+    assert client.put(f"/api/tournaments/{tid}/matches/{g5['id']}/time", json={"scheduled_at": None}).status_code == 401
+
+
+def test_fixed_time_without_start_time(client):
+    t = _import(client, b"player_name\n" + b"\n".join(b"P%d" % i for i in range(8))).json()  # 2 games + final
+    tid = t["id"]
+    t = client.post(f"/api/tournaments/{tid}/bracket", headers=ADMIN).json()
+    g2 = t["rounds"][0]["matches"][1]
+    t = client.put(f"/api/tournaments/{tid}/matches/{g2['id']}/time", json={"scheduled_at": "2026-12-18T12:00:00+01:00"}, headers=ADMIN).json()
+    played = sorted((m for r in t["rounds"] for m in r["matches"] if m["number"]), key=lambda m: m["number"])
+    assert played[0]["scheduled_at"] is None
+    assert [m["scheduled_at"][11:16] for m in played[1:]] == ["11:00", "11:10"]

@@ -4,6 +4,8 @@ import type { Player } from '~/types'
 const props = defineProps<{ player: Player | undefined }>()
 const tournamentId = inject(TOURNAMENT_ID, null)
 const { open } = usePlayerDialog()
+// Player details are for admins only; everyone else just sees the name.
+const { isAdmin } = useAdmin()
 
 function show() {
   if (props.player && tournamentId != null) open(tournamentId, props.player.id)
@@ -11,7 +13,9 @@ function show() {
 </script>
 
 <template>
+  <span v-if="!isAdmin" class="ellipsis plain"><slot>{{ player?.gamertag ?? '?' }}</slot></span>
   <button
+    v-else
     type="button"
     class="player-link ellipsis"
     :title="player?.real_name ? `${player.real_name} – Details anzeigen` : 'Details anzeigen'"
@@ -22,6 +26,7 @@ function show() {
 </template>
 
 <style scoped>
+.plain { display: inline-block; max-width: 100%; vertical-align: bottom; }
 .player-link {
   background: none;
   border: none;

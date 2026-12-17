@@ -41,6 +41,9 @@ def ensure_columns(eng) -> None:
             "start_time": "TIMESTAMP WITH TIME ZONE",
             "match_interval": "INTEGER NOT NULL DEFAULT 10",
         },
+        "matches": {
+            "time_override": "TIMESTAMP WITH TIME ZONE",
+        },
     }
     insp = inspect(eng)
     with eng.begin() as conn:

@@ -3,9 +3,10 @@ import type { Match, Player, Tournament } from '~/types'
 
 const props = defineProps<{ tournament: Tournament; players: Map<number, Player> }>()
 const { state, close } = usePlayerDialog()
+const { isAdmin } = useAdmin()
 
 const open = computed({
-  get: () => state.value?.tournamentId === props.tournament.id && player.value != null,
+  get: () => isAdmin.value && state.value?.tournamentId === props.tournament.id && player.value != null,
   set: (v) => {
     if (!v) close()
   },

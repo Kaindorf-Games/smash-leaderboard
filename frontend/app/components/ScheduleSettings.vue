@@ -24,11 +24,8 @@ const dirty = computed(
   () => start.value !== toLocalInput(props.tournament.start_time) || interval.value !== props.tournament.match_interval,
 )
 const gameCount = computed(() => games(props.tournament).length)
-const endTime = computed(() => {
-  if (!start.value || !gameCount.value) return ''
-  const end = new Date(fromLocalInput(start.value)).getTime() + (gameCount.value - 1) * interval.value * 60_000
-  return formatTime(new Date(end).toISOString())
-})
+// The final's saved time already includes games moved by hand (breaks).
+const endTime = computed(() => formatTime(games(props.tournament).at(-1)?.scheduled_at))
 
 async function save(clear = false) {
   busy.value = true
@@ -53,7 +50,7 @@ async function save(clear = false) {
 
 <template>
   <KgCard padding="md" class="stack gap-16">
-    <SectionHeader icon="schedule" title="Zeitplan" subtitle="Ab der Startzeit beginnt alle paar Minuten ein Game (Freilose werden übersprungen)." />
+    <SectionHeader icon="schedule" title="Zeitplan" subtitle="Ab der Startzeit beginnt alle paar Minuten ein Game. Für eine Pause einzelne Games unten mit dem Kalender-Symbol verschieben – alle folgenden rücken nach." />
     <form class="row gap-16 wrap fields" @submit.prevent="save()">
       <div class="field">
         <label for="st">Turnierbeginn</label>

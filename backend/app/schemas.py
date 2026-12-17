@@ -39,6 +39,7 @@ class MatchOut(BaseModel):
     is_bye: bool
     number: int | None = Field(description="Game number in play order; None for byes")
     scheduled_at: datetime | None
+    time_fixed: bool = Field(description="True if the admin set this game's time by hand")
     entries: list[EntryOut]
 
 
@@ -81,6 +82,10 @@ class TournamentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     start_time: datetime | None = None  # send null to clear
     match_interval: int | None = Field(default=None, ge=1, le=180)
+
+
+class MatchTimeIn(BaseModel):
+    scheduled_at: datetime | None = Field(description="New start time (with zone); null = back to automatic")
 
 
 class SeedsIn(BaseModel):

@@ -248,7 +248,7 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
           <span class="icon">info</span>
           Pro Game spielen bis zu 4 Spieler, die Plätze 1 und 2 kommen weiter.
           Matches mit nur 2 Spielern sind Freilose. <span class="seed-demo monospace">#1</span> = gesetzter Spieler.
-          Klick auf einen Namen zeigt Details.
+          <template v-if="isAdmin">Klick auf einen Namen zeigt Details.</template>
         </p>
       </template>
 
@@ -258,7 +258,7 @@ useHead({ title: () => `${tournament.value?.name ?? 'Turnier'} – Kaindorf Game
           <span class="icon">schedule</span>
           <p>{{ isAdmin ? 'Lege oben eine Startzeit fest, dann bekommt jedes Game eine Uhrzeit.' : 'Die Startzeit steht noch nicht fest.' }}</p>
         </KgCard>
-        <ScheduleList v-if="hasBracket" :tournament="tournament" :players="players" />
+        <ScheduleList v-if="hasBracket" :tournament="tournament" :players="players" :editable="isAdmin" @update="apply" />
       </div>
 
       <StandingsTable

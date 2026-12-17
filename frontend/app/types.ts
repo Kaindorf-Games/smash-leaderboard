@@ -24,6 +24,8 @@ export interface Match {
   /** Game number in play order; null for byes */
   number: number | null
   scheduled_at: string | null
+  /** Time set by hand by the admin (later games follow from it) */
+  time_fixed: boolean
   entries: Entry[]
 }
 

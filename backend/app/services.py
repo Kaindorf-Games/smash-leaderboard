@@ -34,17 +34,32 @@ def is_bye(m: Match, rounds_total: int) -> bool:
     return m.round == 1 and rounds_total > 1 and len(m.entries) <= bracket.ADVANCE_PER_MATCH
 
 
+def played_matches(t: Tournament) -> list[Match]:
+    """Matches that are actually played (no byes), in play order."""
+    rounds = total_rounds(t)
+    return [m for m in sorted(t.matches, key=lambda m: (m.round, m.position)) if not is_bye(m, rounds)]
+
+
 def schedule(t: Tournament) -> dict[int, tuple[int, datetime | None]]:
     """Game number and start time per match id, in play order (round by round).
 
-    Byes are not played, so they get no number and no time slot.
+    The first game starts at the tournament start, every next one an interval
+    later. A game with a fixed time (time_override) starts then instead, and
+    the games after it continue from there – so a break shifts everything
+    that follows. Byes are not played and get no number or time.
     """
-    rounds = total_rounds(t)
     result: dict[int, tuple[int, datetime | None]] = {}
-    played = [m for m in sorted(t.matches, key=lambda m: (m.round, m.position)) if not is_bye(m, rounds)]
-    for i, m in enumerate(played):
-        at = t.start_utc + timedelta(minutes=t.match_interval * i) if t.start_time else None
+    step = timedelta(minutes=t.match_interval)
+    prev: datetime | None = None
+    for i, m in enumerate(played_matches(t)):
+        if m.time_override is not None:
+            at = m.override_utc
+        elif prev is not None:
+            at = prev + step
+        else:
+            at = t.start_utc  # first game, or None while no start time is set
         result[m.id] = (i + 1, at)
+        prev = at
     return result
 
 

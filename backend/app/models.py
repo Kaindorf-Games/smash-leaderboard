@@ -6,6 +6,13 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 
+def as_utc(dt: datetime | None) -> datetime | None:
+    """Aware UTC datetime (SQLite drops the zone, so naive values are UTC)."""
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -24,11 +31,7 @@ class Tournament(Base):
 
     @property
     def start_utc(self) -> datetime | None:
-        """start_time as an aware UTC datetime (SQLite drops the zone)."""
-        st = self.start_time
-        if st is None:
-            return None
-        return st.replace(tzinfo=timezone.utc) if st.tzinfo is None else st.astimezone(timezone.utc)
+        return as_utc(self.start_time)
 
     players: Mapped[list["Player"]] = relationship(
         back_populates="tournament", cascade="all, delete-orphan", order_by="Player.id"
@@ -64,8 +67,15 @@ class Match(Base):
     position: Mapped[int] = mapped_column(Integer)  # 0-based within round
     # pending (waiting for players) -> ready -> done
     status: Mapped[str] = mapped_column(String(20), default="pending")
+    # Fixed start time set by the admin (e.g. after a break). Later games
+    # follow from here at the tournament's interval.
+    time_override: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     tournament: Mapped[Tournament] = relationship(back_populates="matches")
+
+    @property
+    def override_utc(self) -> datetime | None:
+        return as_utc(self.time_override)
     entries: Mapped[list["MatchEntry"]] = relationship(
         back_populates="match", cascade="all, delete-orphan", order_by="MatchEntry.slot"
     )

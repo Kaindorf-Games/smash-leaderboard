@@ -15,6 +15,7 @@ from ..schemas import (
     EntryOut,
     LoginIn,
     MatchOut,
+    MatchTimeIn,
     PlayerCreate,
     PlayerOut,
     PlayerUpdate,
@@ -64,6 +65,7 @@ def _detail(t: Tournament) -> TournamentDetail:
                 is_bye=services.is_bye(m, rounds_total),
                 number=number,
                 scheduled_at=at,
+                time_fixed=m.time_override is not None,
                 entries=[
                     EntryOut(player_id=e.player_id, slot=e.slot, placement=e.placement)
                     for e in sorted(m.entries, key=lambda e: e.slot)
@@ -283,4 +285,21 @@ def reset_result(tournament_id: int, match_id: int, db: Session = Depends(get_db
         services.reset_result(db, t, m)
     except BracketError as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    return _commit(db, t)
+
+
+@router.put("/tournaments/{tournament_id}/matches/{match_id}/time", response_model=TournamentDetail, dependencies=admin)
+def set_match_time(tournament_id: int, match_id: int, body: MatchTimeIn, db: Session = Depends(get_db)):
+    """Move one game to a fixed time (e.g. after a break); all later games follow.
+
+    Send null to go back to the automatic time.
+    """
+    t = _tournament(db, tournament_id)
+    m = _match(db, t, match_id)
+    if services.is_bye(m, services.total_rounds(t)):
+        raise HTTPException(422, "Ein Freilos hat keine Spielzeit")
+    at = body.scheduled_at
+    if at is not None and at.tzinfo is None:
+        raise HTTPException(422, "Zeit braucht eine Zeitzone (ISO-8601, z. B. 2026-12-18T10:30:00+01:00)")
+    m.time_override = at.astimezone(timezone.utc) if at else None
     return _commit(db, t)
